@@ -475,10 +475,13 @@ h1 {
 .hero-sponsor:is(:hover, :focus-visible) {
   background: var(--blue-soft);
 }
-#hero-sponsor-list,
+.hero-sponsor-row,
 .hero-sponsor-group {
   display: flex;
   gap: 8px;
+}
+.hero-sponsor-row {
+  width: max-content;
 }
 #hero-sponsor-list {
   overflow-x: auto;

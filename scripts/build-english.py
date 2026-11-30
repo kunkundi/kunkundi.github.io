@@ -246,13 +246,15 @@ def homepage_primary_sponsors(primary):
   <img src="{escape(sponsor["logo"])}" width="48" height="48" alt="" />
   <strong>{sponsor_name(sponsor)}</strong>
 </a>''')
-    cards = indent("\n".join(links), "        ")
+    cards = indent("\n".join(links), "          ")
     return f'''<section class="hero-sponsors page-shell" aria-labelledby="hero-sponsors-title">
   <h2 id="hero-sponsors-title">{tier_label("special")}</h2>
   <div class="hero-sponsor-track">
     <div id="hero-sponsor-list">
-      <div class="hero-sponsor-group">
+      <div class="hero-sponsor-row">
+        <div class="hero-sponsor-group">
 {cards}
+        </div>
       </div>
     </div>
   </div>

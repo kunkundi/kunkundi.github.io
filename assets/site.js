@@ -41,33 +41,41 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const sponsorList = document.getElementById("hero-sponsor-list");
 const sponsorGroup = sponsorList?.querySelector(".hero-sponsor-group");
 if (sponsorGroup) {
+  const row = sponsorGroup.parentElement;
   const canHover = window.matchMedia("(hover: hover)");
   const pixelsPerSecond = 40;
   let copy;
   let loopWidth = 0;
   let inView = false;
-  let frame;
-  let lastTime;
-  let position = 0;
+  let motion;
+  let touching = false;
+  let resumeTimer;
 
-  function advance(time) {
-    if (lastTime !== undefined) {
-      // Keep subpixel progress between frames, including after a touch scroll.
-      if (Math.abs(sponsorList.scrollLeft - position) > 1) position = sponsorList.scrollLeft;
-      position = (position + pixelsPerSecond * Math.min(time - lastTime, 64) / 1000) % loopWidth;
-      sponsorList.scrollLeft = position;
-    }
-    lastTime = time;
-    frame = requestAnimationFrame(advance);
+  function stopMotion() {
+    if (!motion) return;
+    // Hand the visible position back to the native scroller for touch and keyboard input.
+    const progress = motion.effect.getComputedTiming().progress ?? 0;
+    const offset = sponsorList.scrollLeft + progress * loopWidth;
+    motion.cancel();
+    motion = null;
+    sponsorList.scrollLeft = offset % loopWidth;
   }
 
   function updatePlayback() {
-    cancelAnimationFrame(frame);
-    lastTime = undefined;
-    position = sponsorList.scrollLeft;
-    const interacting = sponsorList.matches(":focus-within, :active") ||
+    const interacting = touching || resumeTimer || sponsorList.matches(":focus-within, :active") ||
       (canHover.matches && sponsorList.matches(":hover"));
-    if (copy && inView && !document.hidden && !interacting) frame = requestAnimationFrame(advance);
+    if (!copy || !inView || document.hidden || interacting) {
+      stopMotion();
+      return;
+    }
+    if (motion) return;
+    const offset = sponsorList.scrollLeft % loopWidth;
+    motion = row.animate(
+      [{ transform: "translateX(0)" }, { transform: `translateX(-${loopWidth}px)` }],
+      { duration: loopWidth / pixelsPerSecond * 1000, iterations: Infinity, easing: "linear" },
+    );
+    motion.currentTime = offset / pixelsPerSecond * 1000;
+    sponsorList.scrollLeft = 0;
   }
 
   function measureSponsors() {
@@ -78,10 +86,15 @@ if (sponsorGroup) {
         copy = sponsorGroup.cloneNode(true);
         copy.setAttribute("aria-hidden", "true");
         copy.querySelectorAll("a").forEach(link => { link.tabIndex = -1; });
-        sponsorList.append(copy);
+        row.append(copy);
       }
-      loopWidth = copy.getBoundingClientRect().left - sponsorGroup.getBoundingClientRect().left;
+      const width = copy.getBoundingClientRect().left - sponsorGroup.getBoundingClientRect().left;
+      if (Math.abs(width - loopWidth) > 0.01) {
+        stopMotion();
+        loopWidth = width;
+      }
     } else if (copy) {
+      stopMotion();
       copy.remove();
       copy = null;
     }
@@ -98,10 +111,36 @@ if (sponsorGroup) {
   }).observe(sponsorList);
   reducedMotion.addEventListener("change", measureSponsors);
   document.addEventListener("visibilitychange", updatePlayback);
-  for (const event of ["pointerenter", "pointerleave", "focusin", "focusout", "pointerup", "pointercancel"]) {
+  for (const event of ["pointerenter", "pointerleave", "focusout", "pointerup", "pointercancel"]) {
     sponsorList.addEventListener(event, () => queueMicrotask(updatePlayback));
   }
-  sponsorList.addEventListener("pointerdown", () => cancelAnimationFrame(frame));
+  sponsorList.addEventListener("focusin", ({ target }) => {
+    stopMotion();
+    if (target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  });
+  sponsorList.addEventListener("pointerdown", stopMotion);
+  sponsorList.addEventListener("touchstart", () => {
+    touching = true;
+    stopMotion();
+  }, { passive: true });
+
+  // Let native momentum finish before resuming from the user's new position.
+  function resumeAfterScroll() {
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => {
+      resumeTimer = undefined;
+      updatePlayback();
+    }, 150);
+  }
+  for (const event of ["touchend", "touchcancel"]) {
+    sponsorList.addEventListener(event, ({ touches }) => {
+      touching = touches.length > 0;
+      if (!touching) resumeAfterScroll();
+    }, { passive: true });
+  }
+  sponsorList.addEventListener("scroll", () => {
+    if (resumeTimer) resumeAfterScroll();
+  }, { passive: true });
 }
 
 // Manual previews stay still until the visitor selects a view or swipes.
