@@ -19,3 +19,5 @@ artwork license. Retrieved on 2026-10-19.
 
 - `hualongai.webp` uses the supplied HuaLongAI (华龙算力) logo, scaled
   proportionally to 360 × 360 for its [sponsor link](https://crossdesk.hualong-ai.com/).
+- `zhenapi.webp` uses the supplied ZhenAPI.AI (真API) logo, resized to
+  360 × 360 for its [sponsor link](https://zhenapi.ai/p/crossdesk).

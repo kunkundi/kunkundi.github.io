@@ -260,32 +260,27 @@ def homepage_primary_sponsors(primary):
 
 
 def homepage_sponsor_card(sponsor):
+    url = escape(sponsor["url"])
     return f'''<article class="home-sponsor-card">
-  <a class="home-sponsor-brand" href="{escape(sponsor["url"])}" target="_blank" rel="sponsored noopener noreferrer">
-    <img src="{escape(sponsor["logo"])}" width="120" height="120" alt="" loading="lazy" decoding="async" />
-    <h4>{sponsor_name(sponsor)}&nbsp;<span aria-hidden="true">↗</span></h4>
+  <a class="home-sponsor-logo" href="{url}" target="_blank" rel="sponsored noopener noreferrer">
+    <img src="{escape(sponsor["logo"])}" width="128" height="128" alt="{escape(sponsor["name"])}" loading="lazy" decoding="async" />
   </a>
   <div class="home-sponsor-description">
+    <h4><a class="home-sponsor-brand" href="{url}" target="_blank" rel="sponsored noopener noreferrer">{sponsor_name(sponsor)}&nbsp;<span aria-hidden="true">↗</span></a></h4>
 {indent(sponsor_description(sponsor), "    ")}
   </div>
 </article>'''
 
 
-def homepage_sponsor_wall(preview, total):
-    if not total:
+def homepage_sponsor_wall(preview):
+    if not preview:
         return ""
     groups = [sponsor_group(tier, map(homepage_sponsor_card, members), 3)
               for tier, members in preview.items()]
     brands = indent("\n".join(groups), "  ")
-    directory = ""
-    if total > 1:
-        directory = f'''
-  <a class="text-link home-sponsors-more" data-open-sponsors href="/download/#sponsor-profiles">
-    <span data-lang="zh">查看全部 {total} 家赞助商</span><span data-lang="en">View all {total} sponsors</span><span aria-hidden="true">→</span>
-  </a>'''
     return f'''<section class="home-sponsors" aria-labelledby="home-sponsor-title">
   <h2 id="home-sponsor-title"><span data-lang="zh">项目赞助商</span><span data-lang="en">Project sponsors</span></h2>
-{brands}{directory}
+{brands}
 </section>'''
 
 
@@ -319,7 +314,7 @@ def sync_sponsor_catalog():
 
     home = ROOT / "index.html"
     replace_sponsor_block(home, homepage_primary_sponsors(groups["special"]), "<!-- Primary sponsors from src/sponsors.json -->")
-    replace_sponsor_block(home, homepage_sponsor_wall(preview, len(sponsors)))
+    replace_sponsor_block(home, homepage_sponsor_wall(preview))
     parts = []
     if len(sponsors) > 1:
         parts.append(f'''<details class="sponsor-directory">

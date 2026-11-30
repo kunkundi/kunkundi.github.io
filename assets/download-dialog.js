@@ -1,7 +1,7 @@
 (() => {
   if (typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return;
 
-  const triggers = [...document.querySelectorAll("[data-open-download], [data-open-sponsors]")];
+  const triggers = [...document.querySelectorAll("[data-open-download]")];
   const downloadPage = new URL(document.querySelector("[data-open-download]").href);
   const onDownloadPage = location.pathname === downloadPage.pathname;
   let dialog = document.querySelector("dialog.download-dialog");
@@ -83,7 +83,7 @@
   }
 
   async function openDialog(trigger, hash = "") {
-    const showSponsors = hash ? hash === "#sponsor-profiles" : trigger?.hasAttribute("data-open-sponsors");
+    const showSponsors = hash === "#sponsor-profiles";
     try {
       ready ??= prepareDialog();
       await ready;

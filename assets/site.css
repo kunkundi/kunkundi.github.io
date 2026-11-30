@@ -531,59 +531,42 @@ h1 {
   gap: 12px;
 }
 .home-sponsors .sponsor-tier-cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 .home-sponsor-card {
   display: grid;
-  align-content: start;
-  gap: 12px;
+  grid-template-columns: clamp(56px, 12vw, 128px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 3vw, 28px);
   min-width: 0;
-  padding: 20px 24px;
+  padding: clamp(12px, 2vw, 20px) clamp(12px, 3vw, 24px);
   background: var(--paper);
   text-align: start;
   overflow-wrap: anywhere;
 }
-.home-sponsor-card:only-child {
-  width: min(100%, 720px);
+.home-sponsor-logo {
   justify-self: center;
-  grid-template-columns: 184px minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
+  width: min(100%, var(--sponsor-logo-limit, 128px));
 }
-.home-sponsor-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  width: fit-content;
-  max-width: 100%;
-}
-.home-sponsor-brand img {
-  width: min(76px, var(--sponsor-logo-limit, 128px));
+.home-sponsor-logo img {
+  display: block;
+  width: 100%;
   height: auto;
   aspect-ratio: 1;
-  flex: none;
   object-fit: contain;
   mix-blend-mode: multiply;
 }
-.home-sponsor-card:only-child .home-sponsor-brand {
-  justify-self: center;
-  flex-direction: column;
-  gap: 4px;
-  text-align: center;
-}
-.home-sponsor-card:only-child img {
-  width: var(--sponsor-logo-limit, 128px);
-}
-.home-sponsor-brand h4 {
-  margin: 0;
+.home-sponsor-description h4 {
+  margin: 0 0 6px;
+  color: var(--ink);
   font-size: 16px;
   font-weight: 600;
 }
-.home-sponsor-brand h4 > [aria-hidden] {
+.home-sponsor-brand > [aria-hidden] {
   color: var(--muted);
   font-size: 0.8em;
 }
-.home-sponsor-brand:is(:hover, :focus-visible) h4,
+.home-sponsor-brand:is(:hover, :focus-visible),
 .project-sponsor-identity:is(:hover, :focus-visible) h5 {
   text-decoration: underline;
   text-decoration-skip-ink: none;
@@ -599,26 +582,6 @@ h1 {
 }
 .home-sponsor-description p + p {
   margin-top: 6px;
-}
-.home-sponsors-more {
-  margin-top: 10px;
-}
-@media (max-width: 600px) {
-  .home-sponsor-card,
-  .home-sponsor-card:only-child {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    padding: 16px 18px;
-  }
-  .home-sponsor-card:only-child .home-sponsor-brand {
-    justify-self: start;
-    flex-direction: row;
-    gap: 12px;
-    text-align: start;
-  }
-  .home-sponsor-card:only-child img {
-    width: min(76px, var(--sponsor-logo-limit, 128px));
-  }
 }
 
 /* Capabilities and section hierarchy */
