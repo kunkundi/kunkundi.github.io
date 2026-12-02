@@ -306,7 +306,15 @@ async function loadDownloadVersion(dialog) {
     ),
   };
 
-  let versionData = defaultVersionData;
+  function isCurrentManifest(data) {
+    if (typeof data?.version !== "string" || !data.downloads) return false;
+    if (data.releaseDate !== defaultVersionData.releaseDate) {
+      return data.releaseDate > defaultVersionData.releaseDate;
+    }
+    // Multiple releases can share a date, e.g. 1.7.8-20261201 and 1.7.8-1-20261201.
+    const withoutDate = (version) => version.replace(/-\d{8}\b/, "");
+    return withoutDate(data.version).localeCompare(withoutDate(defaultVersionData.version), "en", { numeric: true }) >= 0;
+  }
 
   // get cached version
   function getCachedVersion() {
@@ -314,10 +322,9 @@ async function loadDownloadVersion(dialog) {
       const cached = localStorage.getItem(CACHE_KEY);
       const timestamp = localStorage.getItem(CACHE_TIMESTAMP_KEY);
       if (cached && timestamp) {
-        const age = Date.now() - parseInt(timestamp);
-        if (age < CACHE_DURATION) {
-          return JSON.parse(cached);
-        }
+        const age = Date.now() - Number(timestamp);
+        const data = JSON.parse(cached);
+        if (age >= 0 && age < CACHE_DURATION && isCurrentManifest(data)) return data;
       }
     } catch (e) {
       console.warn("读取缓存失败:", e);
@@ -389,18 +396,12 @@ async function loadDownloadVersion(dialog) {
     }
   }
 
-  const cached = getCachedVersion();
-  if (cached) {
-    versionData = cached;
-    updateVersionUI(versionData);
-  } else {
-    updateVersionUI(versionData);
-  }
+  updateVersionUI(getCachedVersion() ?? defaultVersionData);
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
 
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
-
     const response = await fetch(VERSION_API_URL, {
       method: "GET",
       mode: "cors",
@@ -411,16 +412,13 @@ async function loadDownloadVersion(dialog) {
       },
     });
 
-    clearTimeout(timeoutId);
-
     if (response.ok) {
       const data = await response.json();
-      if (data && data.version && data.downloads) {
-        versionData = data;
-        updateVersionUI(versionData);
+      if (isCurrentManifest(data)) {
+        updateVersionUI(data);
         saveToCache(data);
       } else {
-        console.warn("API 返回的数据格式不正确");
+        console.warn("版本清单缺少发布信息或早于页面内置版本");
       }
     } else {
       console.warn("⚠️ API 请求失败:", response.status, response.statusText);
@@ -431,9 +429,7 @@ async function loadDownloadVersion(dialog) {
     } else {
       console.warn("获取版本信息失败:", error.message);
     }
-
-    if (!cached) {
-      updateVersionUI(versionData);
-    }
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
